@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>React Native Pokedex Prototype</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Redux Toolkit & React-Redux -->
+    <script src="https://unpkg.com/@reduxjs/toolkit@1.9.5/dist/redux-toolkit.umd.min.js"></script>
+    <script src="https://unpkg.com/react-redux@8.0.5/dist/react-redux.js"></script>
+    
+    <!-- React Router -->
+    <script src="https://unpkg.com/react-router-dom@6.11.1/umd/react-router-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-color: #f2f2f7;
+            --card-bg: #ffffff;
+            --primary-color: #007AFF;
+            --text-primary: #000000;
+            --text-secondary: #8e8e93;
+            --border-color: #c6c6c8;
+            --safe-area-top: 20px;
+            --nav-height: 50px;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        /* Mobile Frame */
+        #root {
+            width: 100%;
+            height: 100vh;
+            background: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        @media (min-width: 768px) {
+            #root {
+                width: 375px;
+                height: 812px;
+                border-radius: 30px;
+                box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+                border: 8px solid #1a1a1a;
+            }
+        }
+
+        /* Components */
+        .View { display: flex; }
+        .View.flex-1 { flex: 1; }
+        .View.column { flex-direction: column; }
+        .View.center { justify-content: center; align-items: center; }
+        .View.row { flex-direction: row; }
+        .View.space-between { justify-content: space-between; }
+
+        .Text { color: var(--text-primary); }
+        .Text-bold { font-weight: 600; }
+        .Text-secondary { color: var(--text-secondary); }
+        .Text-center { text-align: center; }
+        .Text-white { color: white; }
+
+        /* Navbar */
+        .NavBar {
+            height: var(--nav-height);
+            background: rgba(249, 249, 249, 0.95);
+            border-bottom: 0.5px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            padding-top: var(--safe-area-top);
+            z-index: 10;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+        }
+
+        .NavBar-Title {
+            font-weight: 600;
+            font-size: 17px;
+            position: absolute;
+            left: 0; right: 0;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .NavBar-Button {
+            font-size: 16px;
+            color: var(--primary-color);
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 8px;
+            z-index: 11;
+        }
+
+        .Spacer { height: calc(var(--nav-height) + var(--safe-area-top)); width: 100%; background: var(--bg-color); }
+
+        /* List */
+        .FlatList {
+            flex: 1;
+            overflow-y: auto;
+            padding-bottom: 20px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .ListItem {
+            background: var(--card-bg);
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            border-bottom: 0.5px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .ListItem:active { background: #e5e5ea; }
+
+        .ListItem-Image {
+            width: 50px; height: 50px;
+            border-radius: 8px;
+            margin-right: 16px;
+            background-color: #eee;
+            object-fit: contain;
+        }
+
+        /* Search */
+        .SearchBar { padding: 10px 16px; background: var(--bg-color); }
+        .SearchInput {
+            width: 100%; height: 36px;
+            background: #e3e3e8;
+            border: none;
+            border-radius: 10px;
+            padding: 0 36px;
+            font-size: 16px;
+            color: var(--text-primary);
+        }
+        .SearchIcon {
+            position: absolute; left: 26px; top: 19px;
+            color: var(--text-secondary); font-size: 14px;
+        }
+
+        /* Loading */
+        .Spinner {
+            width: 30px; height: 30px;
+            border: 3px solid rgba(0,0,0,0.1);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Details */
+        .Detail-Container { padding: 20px; align-items: center; padding-top: 20px; }
+        .Detail-Image { width: 200px; height: 200px; margin-bottom: 20px; }
+        .Stat-Badge { background: #eee; padding: 6px 12px; border-radius: 16px; font-size: 12px; margin: 4px; }
+
+        /* Button */
+        .Button {
+            background: var(--primary-color); color: white; border: none;
+            padding: 14px 20px; border-radius: 12px; font-size: 16px; font-weight: 600;
+            width: 100%; margin-top: 20px; cursor: pointer;
+        }
+        .Button.outline { background: transparent; border: 2px solid var(--primary-color); color: var(--primary-color); }
+        .Button:active { opacity: 0.8; transform: scale(0.98); }
+
+        /* Toast */
+        .Toast {
+            position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.8); color: white; padding: 10px 20px;
+            border-radius: 25px; font-size: 14px; opacity: 0; transition: opacity 0.3s;
+            z-index: 100; white-space: nowrap;
+        }
+        .Toast.visible { opacity: 1; }
+
+        /* Empty */
+        .EmptyState { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
+
+    </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+
+    const { useState, useEffect, useRef, useCallback } = React;
+    const { Provider, useDispatch, useSelector } = ReactRedux;
+    const { configureStore, createSlice, createAsyncThunk } = window.RTK;
+    const { HashRouter, Routes, Route, Link, useLocation, useNavigate, useParams } = ReactRouterDOM;
+
+    // --- REDUX ---
+    
+    const fetchPokemon = createAsyncThunk(
+        'pokemon/fetchPokemon',
+        async ({ page, limit }, { rejectWithValue }) => {
+            try {
+                const offset = (page - 1) * limit;
+                const response = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${limit}&offset=${offset}`);
+                if (!response.ok) throw new Error('Network error');
+                
+                const data = await response.json();
+                
+                // Get details for image
+                const detailedData = await Promise.all(
+                    data.results.map(async (p) => {
+                        const res = await fetch(p.url);
+                        return res.json();
+                    })
+                );
+
+                return { 
+                    items: detailedData.map(p => ({
+                        id: p.id,
+                        name: p.name,
+                        image: p.sprites.other['official-artwork'].front_default || p.sprites.front_default,
+                        types: p.types.map(t => t.type.name),
+                        height: p.height,
+                        weight: p.weight
+                    })), 
+                    page 
+                };
+            } catch (err) {
+                return rejectWithValue(err.message);
+            }
+        }
+    );
+
+    const pokemonSlice = createSlice({
+        name: 'pokemon',
+        initialState: {
+            items: [],
+            page: 1,
+            loading: false,
+            error: null,
+            hasMore: true,
+            searchQuery: ''
+        },
+        reducers: {
+            setSearchQuery: (state, action) => {
+                state.searchQuery = action.payload;
+            },
+        },
+        extraReducers: (builder) => {
+            builder
+                .addCase(fetchPokemon.pending, (state) => {
+                    state.loading = true;
+                    state.error = null;
+                })
+                .addCase(fetchPokemon.fulfilled, (state, action) => {
+                    state.loading = false;
+                    state.items = [...state.items, ...action.payload.items];
+                    state.page = action.payload.page;
+                    state.hasMore = action.payload.items.length === 20; 
+                })
+                .addCase(fetchPokemon.rejected, (state, action) => {
+                    state.loading = false;
+                    state.error = action.payload;
+                });
+        }
+    });
+
+    const { setSearchQuery } = pokemonSlice.actions;
+
+    const store = configureStore({
+        reducer: {
+            pokemon: pokemonSlice.reducer,
+            favorites: (state = [], action) => {
+                switch (action.type) {
+                    case 'TOGGLE_FAVORITE':
+                        const exists = state.find(f => f.id === action.payload.id);
+                        const newState = exists 
+                            ? state.filter(f => f.id !== action.payload.id)
+                            : [...state, action.payload];
+                        localStorage.setItem('rn_favs', JSON.stringify(newState));
+                        return newState;
+                    case 'LOAD_FAVORITES':
+                        return action.payload;
+                    default:
+                        return state;
+                }
+            }
+        },
+    });
+
+    // --- COMPONENTS ---
+
+    const ActivityIndicator = () => <div className="Spinner"></div>;
+    const Toast = ({ message, visible }) => <div className={`Toast ${visible ? 'visible' : ''}`}>{message}</div>;
+
+    // --- SCREENS ---
+
+    const HomeScreen = () => {
+        const dispatch = useDispatch();
+        const navigate = useNavigate();
+        const { items, loading, searchQuery, hasMore } = useSelector((state) => state.pokemon);
+        
+        const observer = useRef();
+        const lastElementRef = useCallback(node => {
+            if (loading) return;
+            if (observer.current) observer.current.disconnect();
+            observer.current = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting && hasMore && !searchQuery) {
+                    dispatch(fetchPokemon({ page: items.length / 20 + 1, limit: 20 }));
+                }
+            });
+            if (node) observer.current.observe(node);
+        }, [loading, hasMore, searchQuery, items.length, dispatch]);
+
+        useEffect(() => {
+            if (items.length === 0) {
+                dispatch(fetchPokemon({ page: 1, limit: 20 }));
+            }
+            const savedFavs = localStorage.getItem('rn_favs');
+            if (savedFavs) {
+                store.dispatch({ type: 'LOAD_FAVORITES', payload: JSON.parse(savedFavs) });
+            }
+        }, []);
+
+        const handleSearch = (text) => dispatch(setSearchQuery(text));
+        const filteredItems = items.filter(item => item.name.toLowerCase().includes(searchQuery.toLowerCase()));
+
+        return (
+            <div className="View column flex-1">
+                <div className="NavBar">
+                    <div className="NavBar-Button" style={{opacity: 0}}>Back</div>
+                    <div className="NavBar-Title">Pokedex</div>
+                    <div className="NavBar-Button" onClick={() => navigate('/favorites')}>
+                        <i className="fas fa-heart"></i>
+                    </div>
+                </div>
+
+                <div className="SearchBar">
+                    <div style={{ position: 'relative' }}>
+                        <i className="fas fa-search SearchIcon"></i>
+                        <input 
+                            className="SearchInput"
+                            placeholder="Search Pokemon..."
+                            value={searchQuery}
+                            onChange={(e) => handleSearch(e.target.value)}
+                        />
+                    </div>
+                </div>
+
+                <div className="FlatList">
+                    {filteredItems.length === 0 && !loading && <div className="EmptyState">No Pokémon found.</div>}
+                    
+                    {filteredItems.map((item, index) => {
+                        const isLast = filteredItems.length === index + 1 && !searchQuery;
+                        return (
+                            <div 
+                                ref={isLast ? lastElementRef : null} 
+                                key={item.id} 
+                                className="ListItem" 
+                                onClick={() => navigate(`/details/${item.id}`)}
+                            >
+                                <img src={item.image} alt={item.name} className="ListItem-Image" loading="lazy" />
+                                <div className="View flex-1 column">
+                                    <div className="Text Text-bold" style={{textTransform: 'capitalize'}}>{item.name}</div>
+                                    <div className="Text Text-secondary" style={{fontSize: 12}}>#{item.id}</div>
+                                </div>
+                                <i className="fas fa-chevron-right" style={{color: '#c7c7cc'}}></i>
+                            </div>
+                        );
+                    })}
+                    {loading && <ActivityIndicator />}
+                </div>
+            </div>
+        );
+    };
+
+    const DetailsScreen = () => {
+        const { id } = useParams();
+        const navigate = useNavigate();
+        const items = useSelector((state) => state.pokemon.items);
+        const favorites = useSelector((state) => state.favorites);
+        const [item, setItem] = useState(null);
+        const [toastMsg, setToastMsg] = useState('');
+        const [toastVisible, setToastVisible] = useState(false);
+
+        useEffect(() => {
+            const found = items.find(i => i.id === parseInt(id));
+            setItem(found || null);
+        }, [id, items]);
+
+        const isFav = favorites.some(f => f.id === parseInt(id));
+
+        const toggleFavorite = () => {
+            if(!item) return;
+            store.dispatch({ type: 'TOGGLE_FAVORITE', payload: item });
+            setToastMsg(isFav ? "Removed from Favorites" : "Added to Favorites");
+            setToastVisible(true);
+            setTimeout(() => setToastVisible(false), 2000);
+        };
+
+        if (!item) return <div className="View center flex-1"><ActivityIndicator /></div>;
+
+        return (
+            <div className="View column flex-1">
+                <div className="NavBar">
+                    <button className="NavBar-Button" onClick={() => navigate(-1)}>
+                        <i className="fas fa-arrow-left"></i> Back
+                    </button>
+                    <div className="NavBar-Title" style={{textTransform: 'capitalize'}}>{item.name}</div>
+                    <div style={{width: 40}}></div>
+                </div>
+
+                <div className="FlatList">
+                    <div className="Detail-Container View column center">
+                        <img src={item.image} alt={item.name} className="Detail-Image" />
+                        
+                        <h1 style={{margin: 0, textTransform: 'capitalize', fontSize: 24}}>{item.name}</h1>
+                        <p className="Text-secondary">#{item.id}</p>
+
+                        <div style={{marginTop: 20, width: '100%'}}>
+                            <p className="Text-bold">Types</p>
+                            <div className="View row" style={{flexWrap: 'wrap'}}>
+                                {item.types.map((t, i) => (
+                                    <span key={i} className="Stat-Badge" style={{textTransform: 'capitalize'}}>{t}</span>
+                                ))}
+                            </div>
+
+                            <div className="View row space-between" style={{marginTop: 20, width: '100%', padding: '0 20px'}}>
+                                <div className="View column center">
+                                    <span className="Text-secondary" style={{fontSize: 12}}>Weight</span>
+                                    <span className="Text-bold">{item.weight / 10} kg</span>
+                                </div>
+                                <div className="View column center">
+                                    <span className="Text-secondary" style={{fontSize: 12}}>Height</span>
+                                    <span className="Text-bold">{item.height / 10} m</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button 
+                            className={`${isFav ? 'outline' : ''} Button`}
+                            onClick={toggleFavorite}
+                        >
+                            <i className={`${isFav ? 'fas' : 'far'} fa-heart`}></i> 
+                            {isFav ? ' Unfavorite' : ' Add to Favorites'}
+                        </button>
+                    </div>
+                </div>
+                <Toast message={toastMsg} visible={toastVisible} />
+            </div>
+        );
+    };
+
+    const FavoritesScreen = () => {
+        const navigate = useNavigate();
+        const favorites = useSelector((state) => state.favorites);
+
+        return (
+            <div className="View column flex-1">
+                <div className="NavBar">
+                    <button className="NavBar-Button" onClick={() => navigate(-1)}>
+                        <i className="fas fa-arrow-left"></i> Back
+                    </button>
+                    <div className="NavBar-Title">My Favorites</div>
+                    <div style={{width: 40}}></div>
+                </div>
+                <div className="FlatList">
+                    {favorites.map(item => (
+                        <div key={item.id} className="ListItem" onClick={() => navigate(`/details/${item.id}`)}>
+                            <img src={item.image} alt={item.name} className="ListItem-Image" />
+                            <div className="View flex-1 column">
+                                <div className="Text Text-bold" style={{textTransform: 'capitalize'}}>{item.name}</div>
+                                <div className="Text Text-secondary" style={{fontSize: 12}}>#{item.id}</div>
+                            </div>
+                        </div>
+                    ))}
+                    {favorites.length === 0 && <div className="EmptyState">No favorites yet. Go add some!</div>}
+                </div>
+            </div>
+        )
+    }
+
+    // --- APP STRUCTURE ---
+
+    const App = () => {
+        return (
+            <HashRouter>
+                <Routes>
+                    <Route path="/" element={<HomeScreen />} />
+                    <Route path="/details/:id" element={<DetailsScreen />} />
+                    <Route path="/favorites" element={<FavoritesScreen />} />
+                </Routes>
+            </HashRouter>
+        );
+    };
+
+    const Root = () => (
+        <Provider store={store}>
+            <App />
+        </Provider>
+    );
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<Root />);
+
+</script>
+</body>
+</html>
